@@ -57,7 +57,7 @@ describe("when: ref is clean, ahead, and has an open PR", () => {
 });
 
 describe("when: ref is clean, up to date, and has no open PR", () => {
-  it("enables create PR when synced with upstream but ahead of default, even with local changes", () => {
+  it("reports nothing left to do while the menu still offers a PR", () => {
     const syncedFeature = status({
       aheadCount: 0,
       behindCount: 0,
@@ -67,10 +67,9 @@ describe("when: ref is clean, up to date, and has no open PR", () => {
 
     const quick = resolveQuickAction(syncedFeature, false);
     assert.deepInclude(quick, {
-      label: "Create PR",
-      disabled: false,
-      kind: "run_action",
-      action: "create_pr",
+      disabled: true,
+      kind: "show_hint",
+      hint: "Branch is up to date. No action needed.",
     });
 
     const items = buildMenuItems(syncedFeature, false);
@@ -92,6 +91,16 @@ describe("when: on default ref without open PR", () => {
       false,
       true,
     );
+    assert.deepInclude(quick, {
+      kind: "run_action",
+      action: "commit_push",
+      label: "Commit & push",
+      disabled: false,
+    });
+  });
+
+  it("resolveQuickAction returns commit and push for a feature ref too", () => {
+    const quick = resolveQuickAction(status({ hasWorkingTreeChanges: true }), false);
     assert.deepInclude(quick, {
       kind: "run_action",
       action: "commit_push",
@@ -136,7 +145,7 @@ describe("when: local changes are behind upstream", () => {
 });
 
 describe("when: ref has no upstream configured", () => {
-  it("resolveQuickAction runs push and create PR when no upstream and commits are ahead", () => {
+  it("resolveQuickAction pushes when no upstream and commits are ahead", () => {
     const quick = resolveQuickAction(
       status({
         hasUpstream: false,
@@ -147,8 +156,8 @@ describe("when: ref has no upstream configured", () => {
     );
     assert.deepInclude(quick, {
       kind: "run_action",
-      action: "create_pr",
-      label: "Push & create PR",
+      action: "push",
+      label: "Push",
       disabled: false,
     });
   });
