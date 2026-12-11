@@ -62,6 +62,7 @@ import {
 import { syncBrowserChromeTheme } from "./hooks/useTheme";
 import { startThreadVisitedMigration } from "./hooks/useThreadVisitedMigration";
 import { installDesktopPasteAsText } from "./lib/desktopPasteAsText";
+import { installTextContextMenu } from "./textContextMenu";
 import { syncDocumentPinchZoomAttribute } from "./lib/pinchZoom";
 import {
   syncDocumentElectronPlatformClasses,
@@ -322,6 +323,7 @@ export function startAppServices(): AppRouter {
 
   syncDocumentPinchZoomAttribute();
   installDesktopPasteAsText(window.desktopBridge, window);
+  installTextContextMenu();
   guardDomAgainstPageTranslation();
 
   startClientAppearance();
