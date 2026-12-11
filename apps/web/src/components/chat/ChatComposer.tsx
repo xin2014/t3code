@@ -621,6 +621,9 @@ const LazyComposerAddProviderDialog = lazy(() =>
 
 const NO_PROVIDER_SKILLS: ServerProvider["skills"] = [];
 const NO_PROVIDER_SLASH_COMMANDS: ServerProvider["slashCommands"] = [];
+// The session composer is text only in this fork: no dictation button and no shortcut that
+// could start an invisible recording.
+const COMPOSER_DICTATION_ENABLED: boolean = false;
 
 // Component-local cursor clamp cache: avoids re-tokenizing unchanged prompts on caret moves
 // and reuses already-bounded selections emitted by the Tiptap editor on edits.
@@ -2225,6 +2228,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const readComposerSnapshotStable = useStableCallback(readComposerSnapshot);
 
   const dictationDisabled =
+    !COMPOSER_DICTATION_ENABLED ||
     !canOperateThread ||
     environmentUnavailable !== null ||
     projectSelectionRequired ||
@@ -2441,7 +2445,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // Another draft's recording dims this mic in place, so the footer keeps its width.
   const showMic = speechInput.available || speechDownload || speechInput.busyElsewhere;
   const speechControls =
-    showMic || speechInput.state.phase === "error" ? (
+    COMPOSER_DICTATION_ENABLED && (showMic || speechInput.state.phase === "error") ? (
       <>
         <ComposerSpeechNotice
           state={speechInput.state}
