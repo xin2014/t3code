@@ -3279,7 +3279,6 @@
   "189b1a906df3d964": ["O branch está atrás do upstream. Faça pull/rebase antes de criar ", ["term", "select", { "cr": "uma solicitação de alteração", "mr": "um merge request", "other": "um pull request" }], "."],
   "0dd8d1a75035a47b": [["term", "select", { "cr": "Criar solicitação de alteração", "mr": "Criar merge request", "other": "Criar pull request" }], " não está disponível no momento."],
   "b87a3af9ef659e2f": ["Crie uma ref e faça checkout dela antes de fazer push ou abrir ", ["term", "select", { "cr": "uma solicitação de alteração", "mr": "um merge request", "other": "um pull request" }], "."],
-  "3df90f5b06721f36": ["Commit, push e ", ["term", "select", { "cr": "solicitação de alteração", "mr": "MR", "other": "PR" }]],
   "c81b748d11429657": "Publicar repositório",
   "7f15d170cbbd82d3": ["Push e criar ", ["term", "select", { "cr": "solicitação de alteração", "mr": "MR", "other": "PR" }]],
   "6078e9c80c32167c": "Sincronizar ref",

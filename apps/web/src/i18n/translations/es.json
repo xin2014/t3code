@@ -3315,7 +3315,6 @@
   "189b1a906df3d964": ["La rama va por detrás del upstream. Haz pull o rebase antes de crear una ", ["term", "select", { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }], "."],
   "0dd8d1a75035a47b": ["Crear una ", ["term", "select", { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }], " no está disponible ahora mismo."],
   "b87a3af9ef659e2f": ["Crea una ref y haz checkout antes de hacer push o abrir una ", ["term", "select", { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }], "."],
-  "3df90f5b06721f36": ["Commit, push y ", ["term", "select", { "cr": "solicitud de cambios", "mr": "MR", "other": "PR" }]],
   "c81b748d11429657": "Publicar repositorio",
   "7f15d170cbbd82d3": ["Push y crear ", ["term", "select", { "cr": "solicitud de cambios", "mr": "MR", "other": "PR" }]],
   "6078e9c80c32167c": "Sincronizar ref",

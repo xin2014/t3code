@@ -3441,7 +3441,6 @@
       { "cr": "Erstelle eine Ref und checke sie aus, bevor du pushst oder eine Änderungsanfrage öffnest.", "mr": "Erstelle eine Ref und checke sie aus, bevor du pushst oder einen Merge Request öffnest.", "other": "Erstelle eine Ref und checke sie aus, bevor du pushst oder einen Pull Request öffnest." }
     ]
   ],
-  "3df90f5b06721f36": [["term", "select", { "cr": "Committen, pushen & Änderungsanfrage", "mr": "Committen, pushen & MR", "other": "Committen, pushen & PR" }]],
   "c81b748d11429657": "Repository veröffentlichen",
   "7f15d170cbbd82d3": [["term", "select", { "cr": "Pushen & Änderungsanfrage erstellen", "mr": "Pushen & MR erstellen", "other": "Pushen & PR erstellen" }]],
   "6078e9c80c32167c": "Ref synchronisieren",

@@ -3770,7 +3770,6 @@
   "189b1a906df3d964": ["Gałąź jest za upstreamem. Wykonaj pull/rebase przed utworzeniem ", ["term", "select", { "cr": "zgłoszenia zmian", "mr": "merge requesta", "other": "pull requesta" }], "."],
   "0dd8d1a75035a47b": ["Utworzenie ", ["term", "select", { "cr": "zgłoszenia zmian", "mr": "merge requesta", "other": "pull requesta" }], " jest obecnie niedostępne."],
   "b87a3af9ef659e2f": ["Utwórz i checkoutnij refa przed pushem lub otwarciem ", ["term", "select", { "cr": "zgłoszenia zmian", "mr": "merge requesta", "other": "pull requesta" }], "."],
-  "3df90f5b06721f36": ["Commit, push i ", ["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }]],
   "c81b748d11429657": "Opublikuj repozytorium",
   "7f15d170cbbd82d3": ["Push i utwórz ", ["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }]],
   "6078e9c80c32167c": "Synchronizuj ref",

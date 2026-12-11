@@ -2460,7 +2460,6 @@
   "189b1a906df3d964": ["分支落后于上游。创建 ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], " 前请先拉取或变基。"],
   "0dd8d1a75035a47b": ["创建 ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], " 当前不可用。"],
   "b87a3af9ef659e2f": ["推送或打开 ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], " 前，请先创建并检出一个引用。"],
-  "3df90f5b06721f36": ["提交、推送并创建 ", ["term", "select", { "cr": "change request", "mr": "MR", "other": "PR" }]],
   "c81b748d11429657": "发布仓库",
   "7f15d170cbbd82d3": ["推送并创建 ", ["term", "select", { "cr": "change request", "mr": "MR", "other": "PR" }]],
   "6078e9c80c32167c": "同步引用",

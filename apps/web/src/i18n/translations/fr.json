@@ -3341,7 +3341,6 @@
   "189b1a906df3d964": ["La branche est en retard sur l’upstream. Faites un pull ou un rebase avant de créer une ", ["term", "select", { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }], "."],
   "0dd8d1a75035a47b": ["La création de ", ["term", "select", { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }], " est actuellement indisponible."],
   "b87a3af9ef659e2f": ["Créez une ref et basculez dessus avant de pousser ou d’ouvrir une ", ["term", "select", { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }], "."],
-  "3df90f5b06721f36": ["Commiter, pousser et ", ["term", "select", { "cr": "demande de modification", "mr": "MR", "other": "PR" }]],
   "c81b748d11429657": "Publier le dépôt",
   "7f15d170cbbd82d3": ["Pousser et créer une ", ["term", "select", { "cr": "demande de modification", "mr": "MR", "other": "PR" }]],
   "6078e9c80c32167c": "Synchroniser la ref",

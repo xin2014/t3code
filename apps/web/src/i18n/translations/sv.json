@@ -3085,7 +3085,6 @@
   "189b1a906df3d964": ["Grenen ligger efter upstream. Gör pull/rebase innan du skapar en ", ["term", "select", { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }], "."],
   "0dd8d1a75035a47b": ["Att skapa ", ["term", "select", { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }], " är inte tillgängligt just nu."],
   "b87a3af9ef659e2f": ["Skapa och checka ut en ref innan du pushar eller öppnar en ", ["term", "select", { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }], "."],
-  "3df90f5b06721f36": ["Committa, pusha och ", ["term", "select", { "cr": "ändringsbegäran", "mr": "MR", "other": "PR" }]],
   "c81b748d11429657": "Publicera repo",
   "7f15d170cbbd82d3": ["Pusha och skapa ", ["term", "select", { "cr": "ändringsbegäran", "mr": "MR", "other": "PR" }]],
   "6078e9c80c32167c": "Synka ref",
