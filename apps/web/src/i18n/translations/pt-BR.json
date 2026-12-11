@@ -7137,18 +7137,6 @@
     ],
     "."
   ],
-  "3df90f5b06721f36": [
-    "Commit, push e ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "solicitação de alteração",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Publicar repositório",
   "7f15d170cbbd82d3": [
     "Push e criar ",

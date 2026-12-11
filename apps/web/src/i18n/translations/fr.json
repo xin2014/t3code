@@ -7184,18 +7184,6 @@
     ],
     "."
   ],
-  "3df90f5b06721f36": [
-    "Commiter, pousser et ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "demande de modification",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Publier le dépôt",
   "7f15d170cbbd82d3": [
     "Pousser et créer une ",

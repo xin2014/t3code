@@ -323,7 +323,7 @@ export function hasUsableGitMenuContent(input: {
 export function resolveQuickAction(
   gitStatus: VcsStatusResult | null,
   isBusy: boolean,
-  isDefaultRef = false,
+  _isDefaultRef = false,
   hasPrimaryRemote = true,
   resolve: MessageResolver = mSource,
 ): GitQuickAction {
@@ -349,7 +349,6 @@ export function resolveQuickAction(
   const hasChanges = gitStatus.hasWorkingTreeChanges;
   const hasOpenPr = gitStatus.pr?.state === "open";
   const isAhead = gitStatus.aheadCount > 0;
-  const hasDefaultBranchDelta = (gitStatus.aheadOfDefaultCount ?? gitStatus.aheadCount) > 0;
   const isBehind = gitStatus.behindCount > 0;
   const isDiverged = isAhead && isBehind;
   const terminology = changeRequestTerminologyFor(gitStatus);
@@ -381,28 +380,11 @@ export function resolveQuickAction(
         action: "commit",
       };
     }
-    if (hasOpenPr || isDefaultRef) {
-      return {
-        label: resolve(msg("Commit & push")),
-        disabled: false,
-        kind: "run_action",
-        action: "commit_push",
-      };
-    }
     return {
-      label: resolve(
-        msg`Commit, push & ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: resolve(msg("Commit & push")),
       disabled: false,
       kind: "run_action",
-      action: "commit_push_pr",
+      action: "commit_push",
     };
   }
 
@@ -430,28 +412,11 @@ export function resolveQuickAction(
         hint: resolve(msg("No local commits to push.")),
       };
     }
-    if (hasOpenPr || isDefaultRef) {
-      return {
-        label: resolve(msg({ context: "verb, git action" })`Push`),
-        disabled: false,
-        kind: "run_action",
-        action: "push",
-      };
-    }
     return {
-      label: resolve(
-        msg`Push & create ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: resolve(msg({ context: "verb, git action" })`Push`),
       disabled: false,
       kind: "run_action",
-      action: "create_pr",
+      action: "push",
     };
   }
 
@@ -473,55 +438,11 @@ export function resolveQuickAction(
   }
 
   if (isAhead) {
-    if (hasOpenPr || isDefaultRef) {
-      return {
-        label: resolve(msg({ context: "verb, git action" })`Push`),
-        disabled: false,
-        kind: "run_action",
-        action: "push",
-      };
-    }
     return {
-      label: resolve(
-        msg`Push & create ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: resolve(msg({ context: "verb, git action" })`Push`),
       disabled: false,
       kind: "run_action",
-      action: "create_pr",
-    };
-  }
-
-  if (hasOpenPr && gitStatus.hasUpstream) {
-    return {
-      label: resolve(msg({ context: "verb, git action" })`Commit`),
-      disabled: true,
-      kind: "show_hint",
-      hint: resolve(msg("Branch is up to date. No action needed.")),
-    };
-  }
-
-  if (hasDefaultBranchDelta && !isDefaultRef) {
-    return {
-      label: resolve(
-        msg`Create ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
-      disabled: false,
-      kind: "run_action",
-      action: "create_pr",
+      action: "push",
     };
   }
 

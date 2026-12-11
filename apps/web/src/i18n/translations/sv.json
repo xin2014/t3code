@@ -7075,18 +7075,6 @@
     ],
     "."
   ],
-  "3df90f5b06721f36": [
-    "Committa, pusha och ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "ändringsbegäran",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Publicera repo",
   "7f15d170cbbd82d3": [
     "Pusha och skapa ",
