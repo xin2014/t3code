@@ -59,22 +59,19 @@ export function createLocalApi(): LocalApi {
       },
     },
     contextMenu: {
+      // Windows draws native menus with its own menu font at 9pt, so they never match the app's
+      // interface font. The styled menu keeps every surface consistent with the rest of the UI.
       show: async <T extends string>(
         items: readonly ContextMenuItem<T>[],
         position?: { x: number; y: number },
         source?: ContextMenuSource,
       ): Promise<T | null> => {
         const m = await getMessages();
-        if (window.desktopBridge) {
-          return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
-        }
         return showContextMenuFallback(items, position, source, m);
       },
-      // Unlike native menus, the DOM fallback needs dismissal when underlying state disappears.
+      // The styled menu needs dismissal when underlying state disappears.
       close: async () => {
-        if (!window.desktopBridge) {
-          dismissContextMenu();
-        }
+        dismissContextMenu();
       },
     },
     persistence: {
