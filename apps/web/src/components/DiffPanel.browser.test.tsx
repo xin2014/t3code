@@ -35,6 +35,7 @@ const state = vi.hoisted(() => ({
   previews: new Map<string | null, ResultAtom<ReviewDiffPreviewResult>>(),
   patch: null as unknown as ResultAtom<ReviewDiffPreviewSource>,
   diffFilesCollapsed: false,
+  diffBaseDefault: "automatic" as ClientSettings["diffBaseDefault"],
   project: { workspaceRoot: "/project", repositoryIdentity: null } as {
     workspaceRoot: string;
     repositoryIdentity: { rootPath: string } | null;
@@ -88,7 +89,11 @@ vi.mock("~/state/filesystem", () => ({
 }));
 vi.mock("~/hooks/useSettings", () => ({
   useClientSettings: (select: (settings: ClientSettings) => unknown) =>
-    select({ ...DEFAULT_CLIENT_SETTINGS, diffFilesCollapsed: state.diffFilesCollapsed }),
+    select({
+      ...DEFAULT_CLIENT_SETTINGS,
+      diffBaseDefault: state.diffBaseDefault,
+      diffFilesCollapsed: state.diffFilesCollapsed,
+    }),
   updateClientSettings: async () => {},
 }));
 vi.mock("~/hooks/useTheme", () => ({
@@ -216,6 +221,7 @@ function setup(failedBaseRef: string | null) {
   };
   reset();
   state.diffFilesCollapsed = false;
+  state.diffBaseDefault = "automatic";
   state.project = { workspaceRoot: "/project", repositoryIdentity: null };
   state.statusByCwd.clear();
   state.taskFolder = null;
@@ -750,6 +756,31 @@ it("defers listRefs queries until the base-ref picker is opened", async () => {
   await expect.element(page.getByRole("option", { name: /origin\/orphan/ })).toBeVisible();
   expect(localRefReads).toBeGreaterThan(0);
   expect(remoteRefReads).toBeGreaterThan(0);
+});
+
+it("compares against the checkout when the default base setting asks for the current branch", async () => {
+  using context = setup(null);
+  state.diffBaseDefault = "currentBranch";
+  const metadata = preview();
+  const source = { ...metadata.sources[0]!, baseRef: "dev", headRef: "dev" };
+  state.previews.set("dev", Atom.make(AsyncResult.success({ ...metadata, sources: [source] })));
+
+  await using screen = await render(
+    <RegistryContext.Provider value={context.registry}>
+      <DiffPanel
+        threadRef={context.threadRef}
+        composerDraftTarget={context.threadRef}
+        workspaceMutationId={null}
+        visible
+      />
+    </RegistryContext.Provider>,
+  );
+
+  const combobox = screen.getByRole("combobox", { name: /Change comparison target/ });
+  await expect.element(combobox).toHaveTextContent("dev");
+  await userEvent.click(combobox);
+  // The checkout is reachable even though comparing with it shows only uncommitted work.
+  await expect.element(page.getByRole("option", { name: "dev", exact: true })).toBeVisible();
 });
 
 it("preserves unsaved annotation drafts across hide and reopen without reading while hidden", async () => {

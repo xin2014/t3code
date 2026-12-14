@@ -905,6 +905,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("diff ignore spaces edits default")],
   },
   {
+    id: "diff-base-default",
+    title: msg("Diff comparison base"),
+    to: "/settings/diffs",
+    searchTerms: [msg("diff compare target base branch default automatic origin current")],
+  },
+  {
     id: "default-diff-file-state",
     title: msg("Default diff file state"),
     to: "/settings/diffs",

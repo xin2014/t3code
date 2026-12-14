@@ -133,7 +133,11 @@ import { serverEnvironment } from "../state/server";
 import { reviewEnvironment } from "../state/review";
 import { filesystemEnvironment } from "../state/filesystem";
 import { vcsEnvironment } from "../state/vcs";
-import { buildBaseRefChoices, filterBaseRefChoices } from "../lib/baseRefChoices";
+import {
+  buildBaseRefChoices,
+  filterBaseRefChoices,
+  resolveDefaultBaseRef,
+} from "../lib/baseRefChoices";
 import { createGitDiffFileContentsLoader } from "../lib/diffFileContents";
 
 import { observeIntersection } from "~/lib/observeIntersection";
@@ -294,6 +298,7 @@ export default function DiffPanel({
   const resolvedTheme = useRenderedAppearance();
   const diffThemeName = useDiffThemeName(resolvedTheme);
   const settings = useClientSettings((settings) => ({
+    diffBaseDefault: settings.diffBaseDefault,
     diffFilesCollapsed: settings.diffFilesCollapsed,
     diffIgnoreWhitespace: settings.diffIgnoreWhitespace,
     diffLayout: settings.diffLayout,
@@ -535,6 +540,31 @@ export default function DiffPanel({
     diffSelection.kind === "branch" || diffSelection.kind === "commit"
       ? diffSelection.baseRef
       : null;
+  // The checkout the preview reads; the same query as the thread folder's when they match.
+  const gitCwdStatusQuery = useEnvironmentQuery(
+    visible &&
+      canReadFiles &&
+      isGitSelection &&
+      activeThread &&
+      gitCwd &&
+      selectedCommitSha === null
+      ? vcsEnvironment.status({
+          environmentId: activeThread.environmentId,
+          input: { cwd: gitCwd },
+        })
+      : null,
+  );
+  // A thread that picked no base follows the setting. "currentBranch" compares the checkout with
+  // itself, so only uncommitted work shows; a commit keeps its own merge base.
+  const effectiveSelectedBaseRef =
+    selectedBaseRef ??
+    (diffSelection.kind === "branch"
+      ? resolveDefaultBaseRef(settings.diffBaseDefault, gitCwdStatusQuery.data?.refName ?? null)
+      : null);
+  const statusRevision =
+    selectedGitScope === "unstaged"
+      ? workingTreeStatusRevision(gitCwdStatusQuery.data)
+      : branchChangesStatusRevision(gitCwdStatusQuery.data);
   const selectedFilePath = diffSelection.kind === "turn" ? (diffSelection.filePath ?? null) : null;
   const selectedFileRevealRequestId =
     diffSelection.kind === "turn" ? diffSelection.revealRequestId : 0;
@@ -598,7 +628,7 @@ export default function DiffPanel({
           activeThread.environmentId,
           panelThreadRef?.threadId ?? null,
           gitCwd,
-          selectedBaseRef,
+          effectiveSelectedBaseRef,
           selectedCommitSha,
           selectedGitScope,
           diffIgnoreWhitespace,
@@ -608,7 +638,7 @@ export default function DiffPanel({
     visible && canReadFiles && isGitSelection && activeThread && gitCwd
       ? {
           cwd: gitCwd,
-          ...(selectedBaseRef ? { baseRef: selectedBaseRef } : {}),
+          ...(effectiveSelectedBaseRef ? { baseRef: effectiveSelectedBaseRef } : {}),
           ...(selectedCommitSha !== null ? { commitSha: selectedCommitSha } : {}),
           ignoreWhitespace: diffIgnoreWhitespace,
           metadataOnly: true,
@@ -623,19 +653,6 @@ export default function DiffPanel({
         }
       : undefined;
   const canRefreshGitDiff = isGitRepo && isGitSelection && activeThread != null && gitCwd != null;
-  // The repository the preview reads; the same query as the thread folder's when they match.
-  const gitCwdStatusQuery = useEnvironmentQuery(
-    branchDiffPreviewInput && selectedCommitSha === null && activeThread && gitCwd
-      ? vcsEnvironment.status({
-          environmentId: activeThread.environmentId,
-          input: { cwd: gitCwd },
-        })
-      : null,
-  );
-  const statusRevision =
-    selectedGitScope === "unstaged"
-      ? workingTreeStatusRevision(gitCwdStatusQuery.data)
-      : branchChangesStatusRevision(gitCwdStatusQuery.data);
   // Read under the workspace mutation id so mutations made while hidden still refetch on show.
   const branchDiffPreviewAtom =
     branchDiffPreviewInput && activeThread
@@ -695,7 +712,7 @@ export default function DiffPanel({
     "HEAD";
   const comparisonBaseRef =
     selectedGitSource?.baseRef ??
-    selectedBaseRef ??
+    effectiveSelectedBaseRef ??
     gt({ context: "compare against the default base ref" })`Automatic`;
   const selectedCommitSubject =
     selectedCommitSha !== null && selectedGitSource?.headRef === selectedCommitSha
@@ -908,14 +925,15 @@ export default function DiffPanel({
         })
       : null,
   );
+  // The checkout is listed too: comparing against it is how a thread shows only uncommitted work.
   const baseRefChoices = buildBaseRefChoices(
-    localBranchRefs.data?.refs.filter((ref) => ref.name !== comparisonHeadRef) ?? [],
+    localBranchRefs.data?.refs ?? [],
     remoteBranchRefs.data?.refs ?? [],
   );
   const matchingBaseRefChoices = filterBaseRefChoices(baseRefChoices, baseRefQuery);
   const valueForBaseRefChoice = (choice: (typeof baseRefChoices)[number]) =>
-    selectedBaseRef && selectedBaseRef === choice.remote?.name
-      ? selectedBaseRef
+    effectiveSelectedBaseRef && effectiveSelectedBaseRef === choice.remote?.name
+      ? effectiveSelectedBaseRef
       : (choice.local?.name ?? choice.remote?.name ?? choice.id);
   const baseRefChoiceByItem = new Map(
     baseRefChoices.map((choice) => [valueForBaseRefChoice(choice), choice]),
@@ -939,7 +957,9 @@ export default function DiffPanel({
     cwd: preview?.cwd,
     source: lazySource,
     baseRef:
-      selectedCommitSha !== null ? selectedBaseRef : (lazySource?.baseRef ?? selectedBaseRef),
+      selectedCommitSha !== null
+        ? selectedBaseRef
+        : (lazySource?.baseRef ?? effectiveSelectedBaseRef),
     ignoreWhitespace: diffIgnoreWhitespace,
     theme: resolvedTheme,
     previewInput: branchDiffPreviewInput,
@@ -1616,7 +1636,7 @@ export default function DiffPanel({
             <Combobox
               items={baseRefItems}
               filteredItems={filteredBaseRefItems}
-              value={selectedBaseRef ?? AUTOMATIC_BASE_REF}
+              value={effectiveSelectedBaseRef ?? AUTOMATIC_BASE_REF}
               onOpenChange={(open) => {
                 setBaseRefPickerOpen(open);
                 if (!open) setBaseRefQuery("");
