@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildBaseRefChoices, filterBaseRefChoices } from "./baseRefChoices";
+import { buildBaseRefChoices, filterBaseRefChoices, resolveDefaultBaseRef } from "./baseRefChoices";
+
+describe("resolveDefaultBaseRef", () => {
+  it("compares against the checkout itself only when the setting says so", () => {
+    expect(resolveDefaultBaseRef("automatic", "dev")).toBe(null);
+    expect(resolveDefaultBaseRef("currentBranch", "dev")).toBe("dev");
+    expect(resolveDefaultBaseRef("currentBranch", null)).toBe(null);
+  });
+});
 
 describe("filterBaseRefChoices", () => {
   it("finds a Greek branch when the uppercase query prefix ends in sigma", () => {

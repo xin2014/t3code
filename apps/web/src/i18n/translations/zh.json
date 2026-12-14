@@ -1,4 +1,10 @@
 {
+  "e4e55f50dd8bea35": "Automatic",
+  "eef35d6141b1bedb": "Current branch",
+  "0baa3ae266e72b06": "Diff comparison base",
+  "65ea419033b65c40": "What a thread's Changes diff compares against until it picks a target. Current branch shows only uncommitted work.",
+  "ecd30e5d74cdf537": "Reset diff comparison base to default",
+  "a171763f9cec7f41": "diff compare target base branch default automatic origin current",
   "6b66a40eb1b6de36": "剪切",
   "a412efdadf33bfca": "此模型支持音频。你可以在语音设置中开启原始音频。",
   "86e2b95d33827ca8": "语音设置",

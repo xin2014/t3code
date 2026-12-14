@@ -1,4 +1,4 @@
-import type { VcsRef } from "@t3tools/contracts";
+import type { DiffBaseDefault, VcsRef } from "@t3tools/contracts";
 import { refSearchMatches } from "@t3tools/shared/git";
 
 export interface BaseRefChoice {
@@ -6,6 +6,17 @@ export interface BaseRefChoice {
   readonly label: string;
   readonly local: VcsRef | null;
   readonly remote: VcsRef | null;
+}
+
+/**
+ * The base ref a thread compares against before anyone picks one. "currentBranch" compares the
+ * checkout with itself, so the diff holds only uncommitted work.
+ */
+export function resolveDefaultBaseRef(
+  mode: DiffBaseDefault,
+  currentBranch: string | null,
+): string | null {
+  return mode === "currentBranch" ? currentBranch : null;
 }
 
 function remoteBranchName(ref: VcsRef): string {

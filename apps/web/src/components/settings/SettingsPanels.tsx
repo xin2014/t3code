@@ -24,6 +24,7 @@ import {
 } from "@t3tools/contracts";
 import {
   DEFAULT_UNIFIED_SETTINGS,
+  type DiffBaseDefault,
   type DiffLayout,
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
@@ -173,6 +174,11 @@ const TIMESTAMP_FORMAT_LABELS = {
 const DIFF_LAYOUT_LABELS: Record<DiffLayout, string | Msg> = {
   stacked: msg({ context: "diff layout" })`Stacked`,
   split: msg({ context: "diff layout" })`Split`,
+};
+
+const DIFF_BASE_DEFAULT_LABELS: Record<DiffBaseDefault, string | Msg> = {
+  automatic: msg({ context: "comparison target for a diff" })`Automatic`,
+  currentBranch: msg({ context: "comparison target for a diff" })`Current branch`,
 };
 
 const QUIT_CONFIRMATION_MODE_LABELS: Record<QuitConfirmationMode, string> = {
@@ -577,6 +583,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Diff whitespace changes`]
       : []),
     ...(settings.diffLayout !== DEFAULT_UNIFIED_SETTINGS.diffLayout ? [gt`Diff layout`] : []),
+    ...(settings.diffBaseDefault !== DEFAULT_UNIFIED_SETTINGS.diffBaseDefault
+      ? [gt`Diff comparison base`]
+      : []),
     ...(settings.proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled
       ? [gt`Open subagents, pull requests, and changes panels proactively`]
       : []),
@@ -728,6 +737,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       diffFilesCollapsed: DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed,
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
       diffLayout: DEFAULT_UNIFIED_SETTINGS.diffLayout,
+      diffBaseDefault: DEFAULT_UNIFIED_SETTINGS.diffBaseDefault,
       proactivePanelsEnabled: DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled,
       showSkillsInSlashMenu: DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu,
       composerRichTextEnabled: DEFAULT_UNIFIED_SETTINGS.composerRichTextEnabled,
@@ -1779,6 +1789,50 @@ export function DiffsSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="diffs" title={gt`Diffs`}>
+        <SettingsRow
+          {...setting("diff-base-default")}
+          description={gt`What a thread's Changes diff compares against until it picks a target. Current branch shows only uncommitted work.`}
+          resetAction={
+            settings.diffBaseDefault !== DEFAULT_UNIFIED_SETTINGS.diffBaseDefault ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset diff comparison base to default`}
+                onClick={() =>
+                  updateSettings({
+                    diffBaseDefault: DEFAULT_UNIFIED_SETTINGS.diffBaseDefault,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Select
+              value={settings.diffBaseDefault}
+              onValueChange={(value) => {
+                if (value === "automatic" || value === "currentBranch") {
+                  updateSettings({ diffBaseDefault: value });
+                }
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                className="w-full sm:w-40"
+                aria-label={gt`Diff comparison base`}
+              >
+                <SelectValue>
+                  {messages(DIFF_BASE_DEFAULT_LABELS[settings.diffBaseDefault])}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup align="end" alignItemWithTrigger={false}>
+                <SelectItem hideIndicator value="automatic">
+                  {messages(DIFF_BASE_DEFAULT_LABELS.automatic)}
+                </SelectItem>
+                <SelectItem hideIndicator value="currentBranch">
+                  {messages(DIFF_BASE_DEFAULT_LABELS.currentBranch)}
+                </SelectItem>
+              </SelectPopup>
+            </Select>
+          }
+        />
         <SettingsRow
           {...setting("diff-layout")}
           description={gt`Show diffs stacked or side by side. The toggle in the diff toolbar changes this too.`}

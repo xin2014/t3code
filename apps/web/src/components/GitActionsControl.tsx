@@ -117,6 +117,7 @@ import {
   useDiffPanelStore,
 } from "~/diffPanelStore";
 import { useClientSettings } from "~/hooks/useSettings";
+import { resolveDefaultBaseRef } from "~/lib/baseRefChoices";
 import { serverEnvironment } from "~/state/server";
 import { sourceControlEnvironment } from "~/state/sourceControl";
 import { threadEnvironment } from "~/state/threads";
@@ -1077,6 +1078,10 @@ function CheckoutGitActionsControl({
   const ignoreWhitespaceSetting = useClientSettings((settings) => settings.diffIgnoreWhitespace);
   const ignoreWhitespace =
     useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? ignoreWhitespaceSetting;
+  const diffBaseDefault = useClientSettings((settings) => settings.diffBaseDefault);
+  // The Diff panel reads the same per-thread base, so the row's totals match what it shows.
+  const effectiveChangesBaseRef =
+    changesBaseRef ?? resolveDefaultBaseRef(diffBaseDefault, gitStatus?.refName ?? null);
   const { canReadFiles } = useFilesystemReadAccess(activeEnvironmentId, messages);
   // Same input and workspace revision as the Diff panel's branch query, so both read one
   // cached result, under the same status detail.
@@ -1093,7 +1098,7 @@ function CheckoutGitActionsControl({
             environmentId: activeEnvironmentId,
             input: {
               cwd: gitCwd,
-              ...(changesBaseRef ? { baseRef: changesBaseRef } : {}),
+              ...(effectiveChangesBaseRef ? { baseRef: effectiveChangesBaseRef } : {}),
               ignoreWhitespace,
               metadataOnly: true,
               sourceKind: "branch-range",
