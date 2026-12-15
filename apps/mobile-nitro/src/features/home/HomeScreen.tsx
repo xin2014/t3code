@@ -789,6 +789,13 @@ function ChatsContent() {
     setLastSettledResetKey(settledResetKey);
     setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
   }
+  const [lastSettledShelfExpanded, setLastSettledShelfExpanded] = useState(
+    preferences.threadListSettledShelfExpanded,
+  );
+  if (lastSettledShelfExpanded !== preferences.threadListSettledShelfExpanded) {
+    setLastSettledShelfExpanded(preferences.threadListSettledShelfExpanded);
+    setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
+  }
 
   const now = useThreadListNow(threads);
   const layoutTime = threadListLayoutTime({ threads, now, searchQuery: query });

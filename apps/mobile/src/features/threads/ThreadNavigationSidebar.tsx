@@ -301,23 +301,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     return map;
   }, [projects]);
 
-  const [noticeClearance, setNoticeClearance] = useState(0);
-  const [settledVisibleCount, setSettledVisibleCount] = useState(THREAD_LIST_SETTLED_INITIAL_COUNT);
-  const listActive = tabActive && props.visible;
-  const settledResetKey = `${options.selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${props.searchQuery.trim()}`;
-  const [lastSettledResetKey, setLastSettledResetKey] = useState(settledResetKey);
-  const resetSelection = lastSettledResetKey !== settledResetKey;
-  if (resetSelection) {
-    setLastSettledResetKey(settledResetKey);
-    setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
-  }
-  const effectiveSelection =
-    (resetSelection || !listActive) && selection.active ? exitThreadSelection() : selection;
-  if (effectiveSelection !== selection) {
-    setSelection(effectiveSelection);
-  }
-  const showMoreSettled = () =>
-    setSettledVisibleCount((count) => count + THREAD_LIST_SETTLED_PAGE_COUNT);
   const {
     loaded: shelfPreferencesLoaded,
     settledShelfExpanded,
@@ -333,6 +316,28 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     toggleWorkingShelf,
     toggleProjectFolder,
   } = useThreadListShelfPreferences();
+  const [noticeClearance, setNoticeClearance] = useState(0);
+  const [settledVisibleCount, setSettledVisibleCount] = useState(THREAD_LIST_SETTLED_INITIAL_COUNT);
+  const listActive = tabActive && props.visible;
+  const settledResetKey = `${options.selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${props.searchQuery.trim()}`;
+  const [lastSettledResetKey, setLastSettledResetKey] = useState(settledResetKey);
+  const resetSelection = lastSettledResetKey !== settledResetKey;
+  if (resetSelection) {
+    setLastSettledResetKey(settledResetKey);
+    setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
+  }
+  const [lastSettledShelfExpanded, setLastSettledShelfExpanded] = useState(settledShelfExpanded);
+  if (lastSettledShelfExpanded !== settledShelfExpanded) {
+    setLastSettledShelfExpanded(settledShelfExpanded);
+    setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
+  }
+  const effectiveSelection =
+    (resetSelection || !listActive) && selection.active ? exitThreadSelection() : selection;
+  if (effectiveSelection !== selection) {
+    setSelection(effectiveSelection);
+  }
+  const showMoreSettled = () =>
+    setSettledVisibleCount((count) => count + THREAD_LIST_SETTLED_PAGE_COUNT);
   const [readListedThreadGroups] = useState(createListedThreadGroupsCache);
   const listedThreadGroups = readListedThreadGroups(launchingThreads);
   const {
