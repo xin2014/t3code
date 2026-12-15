@@ -22,7 +22,6 @@ import {
   IDLE_COMPACTION_MODES,
   globalIdleCompaction,
   DEFAULT_UNIFIED_SETTINGS,
-  type DiffBaseDefault,
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   SidebarProjectSortOrder,
@@ -34,6 +33,8 @@ import {
   type ResponseStreamingMode,
   type QuitConfirmationMode,
 } from "@t3tools/contracts/settings";
+import { DEFAULT_DIFF_BASE_DEFAULT, type DiffBaseDefault } from "../../lib/baseRefChoices";
+import { useDiffPanelStore } from "../../diffPanelStore";
 import {
   managedUpdatesDenial,
   managedUpdatesMessage,
@@ -487,6 +488,8 @@ export function useSettingsRestore(onRestored?: () => void) {
   } = useTheme();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
+  const diffBaseDefault = useDiffPanelStore((state) => state.diffBaseDefault);
+  const setDiffBaseDefault = useDiffPanelStore((state) => state.setDiffBaseDefault);
 
   const isTextGenerationModelDirty = !Equal.equals(
     settings.textGenerationModelSelection ?? null,
@@ -592,9 +595,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Diff whitespace changes`]
       : []),
     ...(settings.diffLayout !== DEFAULT_UNIFIED_SETTINGS.diffLayout ? [gt`Diff layout`] : []),
-    ...(settings.diffBaseDefault !== DEFAULT_UNIFIED_SETTINGS.diffBaseDefault
-      ? [gt`Diff comparison base`]
-      : []),
+    ...(diffBaseDefault !== DEFAULT_DIFF_BASE_DEFAULT ? [gt`Diff comparison base`] : []),
     ...(settings.proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled
       ? [gt`Open subagents, pull requests, and changes panels proactively`]
       : []),
@@ -752,7 +753,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       diffFilesCollapsed: DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed,
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
       diffLayout: DEFAULT_UNIFIED_SETTINGS.diffLayout,
-      diffBaseDefault: DEFAULT_UNIFIED_SETTINGS.diffBaseDefault,
       proactivePanelsEnabled: DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled,
       showSkillsInSlashMenu: DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu,
       composerRichTextEnabled: DEFAULT_UNIFIED_SETTINGS.composerRichTextEnabled,
@@ -822,6 +822,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     });
     setHiddenNavigationEntries([]);
     setResizeImageAttachments(DEFAULT_RESIZE_IMAGE_ATTACHMENTS);
+    setDiffBaseDefault(DEFAULT_DIFF_BASE_DEFAULT);
     onRestored?.();
   };
 
@@ -1886,6 +1887,8 @@ export function DiffsSettingsPanel() {
   const gt = useGT();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
+  const diffBaseDefault = useDiffPanelStore((state) => state.diffBaseDefault);
+  const setDiffBaseDefault = useDiffPanelStore((state) => state.setDiffBaseDefault);
 
   return (
     <SettingsPageContainer>
@@ -1894,23 +1897,19 @@ export function DiffsSettingsPanel() {
           {...setting("diff-base-default")}
           description={gt`What a thread's Changes diff compares against until it picks a target. Current branch shows only uncommitted work.`}
           resetAction={
-            settings.diffBaseDefault !== DEFAULT_UNIFIED_SETTINGS.diffBaseDefault ? (
+            diffBaseDefault !== DEFAULT_DIFF_BASE_DEFAULT ? (
               <SettingResetButton
                 ariaLabel={gt`Reset diff comparison base to default`}
-                onClick={() =>
-                  updateSettings({
-                    diffBaseDefault: DEFAULT_UNIFIED_SETTINGS.diffBaseDefault,
-                  })
-                }
+                onClick={() => setDiffBaseDefault(DEFAULT_DIFF_BASE_DEFAULT)}
               />
             ) : null
           }
           control={
             <Select
-              value={settings.diffBaseDefault}
+              value={diffBaseDefault}
               onValueChange={(value) => {
                 if (value === "automatic" || value === "currentBranch") {
-                  updateSettings({ diffBaseDefault: value });
+                  setDiffBaseDefault(value);
                 }
               }}
             >
@@ -1919,9 +1918,7 @@ export function DiffsSettingsPanel() {
                 className="w-full sm:w-40"
                 aria-label={gt`Diff comparison base`}
               >
-                <SelectValue>
-                  {messages(DIFF_BASE_DEFAULT_LABELS[settings.diffBaseDefault])}
-                </SelectValue>
+                <SelectValue>{messages(DIFF_BASE_DEFAULT_LABELS[diffBaseDefault])}</SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
                 <SelectItem hideIndicator value="automatic">
