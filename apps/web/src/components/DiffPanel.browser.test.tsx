@@ -35,7 +35,6 @@ const state = vi.hoisted(() => ({
   previews: new Map<string | null, ResultAtom<ReviewDiffPreviewResult>>(),
   patch: null as unknown as ResultAtom<ReviewDiffPreviewSource>,
   diffFilesCollapsed: false,
-  diffBaseDefault: "automatic" as ClientSettings["diffBaseDefault"],
   project: { workspaceRoot: "/project", repositoryIdentity: null } as {
     workspaceRoot: string;
     repositoryIdentity: { rootPath: string } | null;
@@ -94,7 +93,6 @@ vi.mock("~/hooks/useSettings", () => ({
   useClientSettings: (select: (settings: ClientSettings) => unknown) =>
     select({
       ...DEFAULT_CLIENT_SETTINGS,
-      diffBaseDefault: state.diffBaseDefault,
       diffFilesCollapsed: state.diffFilesCollapsed,
     }),
   updateClientSettings: async () => {},
@@ -210,6 +208,7 @@ function setup(failedBaseRef: string | null) {
       byThreadKey: {},
       branchBaseRefByThreadKey: {},
       gitRepositoryPathByThreadKey: {},
+      diffBaseDefault: "automatic",
     });
     useDiffPanelSessionStore.setState({
       collapsedFileKeysByScopeKey: {},
@@ -224,7 +223,6 @@ function setup(failedBaseRef: string | null) {
   };
   reset();
   state.diffFilesCollapsed = false;
-  state.diffBaseDefault = "automatic";
   state.project = { workspaceRoot: "/project", repositoryIdentity: null };
   state.statusByCwd.clear();
   state.taskFolder = null;
@@ -761,9 +759,51 @@ it("defers listRefs queries until the base-ref picker is opened", async () => {
   expect(remoteRefReads).toBeGreaterThan(0);
 });
 
+it("compares a new draft thread against its checkout when the setting asks for the current branch", async () => {
+  using context = setup(null);
+  state.thread = null;
+  useDiffPanelStore.getState().setDiffBaseDefault("currentBranch");
+  const draftId = "draft-1" as never;
+  useComposerDraftStore.setState({
+    draftThreadsByThreadKey: {
+      [draftId]: {
+        threadId: ThreadId.make("draft-thread"),
+        environmentId: EnvironmentId.make("environment"),
+        projectId: ProjectId.make("project"),
+        logicalProjectKey: "environment:project",
+        createdAt: "2026-10-30T00:00:00Z",
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: "dev",
+        worktreePath: cwd,
+        envMode: "local",
+        startFromOrigin: false,
+        promotedTo: null,
+      } as never,
+    },
+  });
+  const metadata = preview();
+  const source = { ...metadata.sources[0]!, baseRef: "dev", headRef: "dev" };
+  state.previews.set("dev", Atom.make(AsyncResult.success({ ...metadata, sources: [source] })));
+
+  await using screen = await render(
+    <RegistryContext.Provider value={context.registry}>
+      <DiffPanel
+        threadRef={null}
+        composerDraftTarget={draftId}
+        workspaceMutationId={null}
+        visible
+      />
+    </RegistryContext.Provider>,
+  );
+
+  const combobox = screen.getByRole("combobox", { name: /Change comparison target/ });
+  await expect.element(combobox).toHaveTextContent("dev");
+});
+
 it("compares against the checkout when the default base setting asks for the current branch", async () => {
   using context = setup(null);
-  state.diffBaseDefault = "currentBranch";
+  useDiffPanelStore.getState().setDiffBaseDefault("currentBranch");
   const metadata = preview();
   const source = { ...metadata.sources[0]!, baseRef: "dev", headRef: "dev" };
   state.previews.set("dev", Atom.make(AsyncResult.success({ ...metadata, sources: [source] })));

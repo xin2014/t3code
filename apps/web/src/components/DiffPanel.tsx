@@ -298,7 +298,6 @@ export default function DiffPanel({
   const resolvedTheme = useRenderedAppearance();
   const diffThemeName = useDiffThemeName(resolvedTheme);
   const settings = useClientSettings((settings) => ({
-    diffBaseDefault: settings.diffBaseDefault,
     diffFilesCollapsed: settings.diffFilesCollapsed,
     diffIgnoreWhitespace: settings.diffIgnoreWhitespace,
     diffLayout: settings.diffLayout,
@@ -468,6 +467,7 @@ export default function DiffPanel({
   const rememberedBaseRef = useDiffPanelStore((state) =>
     selectThreadBranchBaseRef(state, panelThreadRef),
   );
+  const diffBaseDefault = useDiffPanelStore((state) => state.diffBaseDefault);
   const diffSelection: DiffPanelSelection =
     latestTurn !== undefined &&
     (storedDiffSelection.kind === "latest-turn" ||
@@ -574,7 +574,7 @@ export default function DiffPanel({
   const effectiveSelectedBaseRef =
     selectedBaseRef ??
     (diffSelection.kind === "branch"
-      ? resolveDefaultBaseRef(settings.diffBaseDefault, gitCwdStatusQuery.data?.refName ?? null)
+      ? resolveDefaultBaseRef(diffBaseDefault, gitCwdStatusQuery.data?.refName ?? null)
       : null);
   const statusRevision =
     selectedGitScope === "unstaged"

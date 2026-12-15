@@ -1,5 +1,10 @@
-import type { DiffBaseDefault, VcsRef } from "@t3tools/contracts";
+import type { VcsRef } from "@t3tools/contracts";
 import { refSearchMatches } from "@t3tools/shared/git";
+
+/** The comparison target a diff starts on until its thread picks one. Web-local so it persists
+ * without requiring the desktop shell's client-settings schema to know the key. */
+export type DiffBaseDefault = "automatic" | "currentBranch";
+export const DEFAULT_DIFF_BASE_DEFAULT: DiffBaseDefault = "automatic";
 
 export interface BaseRefChoice {
   readonly id: string;

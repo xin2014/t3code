@@ -1078,7 +1078,7 @@ function CheckoutGitActionsControl({
   const ignoreWhitespaceSetting = useClientSettings((settings) => settings.diffIgnoreWhitespace);
   const ignoreWhitespace =
     useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? ignoreWhitespaceSetting;
-  const diffBaseDefault = useClientSettings((settings) => settings.diffBaseDefault);
+  const diffBaseDefault = useDiffPanelStore((state) => state.diffBaseDefault);
   // The Diff panel reads the same per-thread base, so the row's totals match what it shows.
   const effectiveChangesBaseRef =
     changesBaseRef ?? resolveDefaultBaseRef(diffBaseDefault, gitStatus?.refName ?? null);
