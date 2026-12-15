@@ -11,6 +11,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { DEFAULT_DIFF_BASE_DEFAULT, type DiffBaseDefault } from "./lib/baseRefChoices";
 import { withNewFilesFolded } from "./lib/diffCollapse";
 import { createTabMergedStorage } from "./lib/storage";
 import { randomUUID } from "./lib/utils";
@@ -54,9 +55,11 @@ interface DiffPanelStoreState {
   branchBaseRefByThreadKey: Record<string, string | null>;
   /** A tracked repository the Git scopes read instead of the thread's folder. */
   gitRepositoryPathByThreadKey: Record<string, string>;
+  diffBaseDefault: DiffBaseDefault;
   selectGitScope: (ref: ScopedThreadRef, scope: "branch" | "unstaged") => void;
   selectDefaultScope: (ref: ScopedThreadRef) => void;
   setDefaultScope: (scope: DiffPanelDefaultScope) => void;
+  setDiffBaseDefault: (mode: DiffBaseDefault) => void;
   selectBranchBaseRef: (ref: ScopedThreadRef, baseRef: string | null) => void;
   selectToolCall: (ref: ScopedThreadRef, target: ToolCallDiffTarget) => void;
   selectTurn: (ref: ScopedThreadRef, turnId: RunId, filePath?: string) => void;
@@ -132,12 +135,17 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
       defaultScope: "branch",
       branchBaseRefByThreadKey: {},
       gitRepositoryPathByThreadKey: {},
+      diffBaseDefault: DEFAULT_DIFF_BASE_DEFAULT,
       selectGitScope: (ref, scope) => setThread(ref, (state) => withScope(state, ref, scope)),
       selectDefaultScope: (ref) =>
         setThread(ref, (state) => withScope(state, ref, state.defaultScope)),
       setDefaultScope: (defaultScope) => {
         diffPanelStorage.claim("defaultScope");
         set({ defaultScope });
+      },
+      setDiffBaseDefault: (diffBaseDefault) => {
+        diffPanelStorage.claim("diffBaseDefault");
+        set({ diffBaseDefault });
       },
       selectBranchBaseRef: (ref, baseRef) =>
         setThread(ref, (state) => {
@@ -271,6 +279,7 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
         defaultScope: state.defaultScope,
         branchBaseRefByThreadKey: state.branchBaseRefByThreadKey,
         gitRepositoryPathByThreadKey: state.gitRepositoryPathByThreadKey,
+        diffBaseDefault: state.diffBaseDefault,
       }),
     },
   ),
