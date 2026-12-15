@@ -21,6 +21,7 @@ describe("diffPanelStore", () => {
       defaultScope: "branch",
       branchBaseRefByThreadKey: {},
       gitRepositoryPathByThreadKey: {},
+      diffBaseDefault: "automatic",
     });
     useDiffPanelSessionStore.setState({
       collapsedFileKeysByScopeKey: {},
@@ -169,6 +170,17 @@ describe("diffPanelStore", () => {
     store.selectGitRepository(other, "/work/api");
     store.removeThread(other);
     expect(repository(other)).toBeNull();
+  });
+
+  it("persists the diff comparison base default separately from client settings", () => {
+    const { storage } = useDiffPanelStore.persist.getOptions();
+    using persistWrite = vi.spyOn(storage!, "setItem");
+
+    useDiffPanelStore.getState().setDiffBaseDefault("currentBranch");
+    expect(persistWrite).toHaveBeenCalledOnce();
+    expect(persistWrite.mock.calls[0]?.[1]).toMatchObject({
+      state: { diffBaseDefault: "currentBranch" },
+    });
   });
 
   it("opens threads on the scope picked last and keeps a thread's base ref", () => {
