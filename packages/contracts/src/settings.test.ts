@@ -77,6 +77,22 @@ describe("storage cleanup settings", () => {
   });
 });
 
+describe("custom file tools", () => {
+  it("decodes tools from settings.json and preserves their argument template", () => {
+    const customFileTools = [
+      {
+        id: "typora",
+        label: "Open in Typora",
+        command: "C:\\Program Files\\Typora\\Typora.exe",
+        args: ["--wait", "{path}"],
+      },
+    ];
+    const settings = decodeServerSettings({ customFileTools });
+    expect(settings.customFileTools).toEqual(customFileTools);
+    expect(encodeServerSettings(settings).customFileTools).toEqual(customFileTools);
+  });
+});
+
 describe("ServerSettings secret providers", () => {
   it("stores a provider environment secret reference in a layout older builds still decode", () => {
     const providerInstances = (secret: unknown) => ({

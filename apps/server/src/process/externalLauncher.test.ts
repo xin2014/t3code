@@ -130,6 +130,65 @@ const layerTest = (input: {
   );
 };
 
+it("resolves custom file tool arguments", () => {
+  assert.deepEqual(ExternalLauncher.resolveCustomFileToolArgs([], "/tmp/a.md"), ["/tmp/a.md"]);
+  assert.deepEqual(ExternalLauncher.resolveCustomFileToolArgs(["--wait", "{path}"], "/tmp/a.md"), [
+    "--wait",
+    "/tmp/a.md",
+  ]);
+  assert.deepEqual(ExternalLauncher.resolveCustomFileToolArgs(["--new-window"], "/tmp/a.md"), [
+    "--new-window",
+    "/tmp/a.md",
+  ]);
+  assert.deepEqual(ExternalLauncher.resolveCustomFileToolArgs(["--open={path}"], "/tmp/a b.md"), [
+    "--open=/tmp/a b.md",
+  ]);
+});
+
+it.effect.skipIf(windowsHost)("launches custom file tools without a shell", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const bin = yield* fs.makeTempDirectoryScoped({ prefix: "t3-custom-tool-" });
+    yield* fs.writeFileString(path.join(bin, "typora"), "#!/bin/sh\n");
+    yield* fs.chmod(path.join(bin, "typora"), 0o755);
+    const spawned: ChildProcess.StandardCommand[] = [];
+    yield* ExternalLauncher.ExternalLauncher.use((launcher) =>
+      Effect.all(
+        [
+          launcher.launchCustomFileTool({
+            tool: {
+              id: "typora",
+              label: "Typora",
+              command: "typora",
+              args: ["--wait", "{path}"],
+            },
+            target: "~/notes/a b.md",
+          }),
+          launcher.launchCustomFileTool({
+            tool: { id: "typora", label: "Typora", command: "typora" },
+            target: "/tmp/plain.md",
+          }),
+        ],
+        { discard: true },
+      ),
+    ).pipe(
+      Effect.provide(
+        layerTest({
+          platform: "darwin",
+          env: { PATH: bin },
+          onSpawn: (command) => spawned.push(command),
+        }),
+      ),
+      Effect.provideService(HostProcess.HomeDirectory, "/Users/server"),
+    );
+    assert.deepEqual(
+      spawned.map((command) => command.args),
+      [["--wait", "/Users/server/notes/a b.md"], ["/tmp/plain.md"]],
+    );
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
 it.effect.each([
   { lookup: "SYSTEMROOT", env: { SYSTEMROOT: "D:\\Windows", windir: "E:\\Windows" }, drive: "D" },
 ])("opens the WSL browser via $lookup with the requested URL", ({ lookup, env, drive }) =>

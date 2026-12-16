@@ -173,6 +173,40 @@ export const LaunchEditorInput = Schema.Struct({
 });
 export type LaunchEditorInput = typeof LaunchEditorInput.Type;
 
+/** A user-configured command shown for files in chat and file context menus. */
+export const CustomFileTool = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  label: TrimmedNonEmptyString,
+  command: TrimmedNonEmptyString,
+  /**
+   * Arguments for the command. `{path}` expands to the file path. When omitted or lacking a
+   * placeholder, the path is appended as the final argument.
+   */
+  args: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+export type CustomFileTool = typeof CustomFileTool.Type;
+
+export const LaunchCustomFileToolInput = Schema.Struct({
+  tool: CustomFileTool,
+  /** Untrimmed: file names may start or end with spaces. */
+  target: Schema.NonEmptyString,
+});
+export type LaunchCustomFileToolInput = typeof LaunchCustomFileToolInput.Type;
+
+/** Clients name a configured tool; the server resolves its command from settings.json. */
+export const ShellOpenCustomFileToolInput = Schema.Struct({
+  toolId: TrimmedNonEmptyString,
+  /** Untrimmed: file names may start or end with spaces. */
+  target: Schema.NonEmptyString,
+});
+export type ShellOpenCustomFileToolInput = typeof ShellOpenCustomFileToolInput.Type;
+
+export const ShellOpenInEditorInput = Schema.Union([
+  LaunchEditorInput,
+  ShellOpenCustomFileToolInput,
+]);
+export type ShellOpenInEditorInput = typeof ShellOpenInEditorInput.Type;
+
 const remoteSchemeOf = (editor: EditorDefinition): string | undefined =>
   editor.remoteScheme ?? (editor.jetbrainsProductCode === undefined ? undefined : "jetbrains");
 
@@ -297,6 +331,55 @@ export class ExternalLauncherCommandNotFoundError extends Schema.TaggedError<Ext
   }
 }
 
+export class ExternalLauncherUnknownCustomToolError extends Schema.TaggedError<ExternalLauncherUnknownCustomToolError>()(
+  "ExternalLauncherUnknownCustomToolError",
+  {
+    toolId: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Unknown custom file tool: ${this.toolId}`;
+  }
+}
+
+export class ExternalLauncherCustomToolCommandNotFoundError extends Schema.TaggedError<ExternalLauncherCustomToolCommandNotFoundError>()(
+  "ExternalLauncherCustomToolCommandNotFoundError",
+  {
+    tool: Schema.String,
+    command: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Custom file tool '${this.tool}' command not found: ${this.command}`;
+  }
+}
+
+export class ExternalLauncherCustomToolSpawnError extends Schema.TaggedError<ExternalLauncherCustomToolSpawnError>()(
+  "ExternalLauncherCustomToolSpawnError",
+  {
+    tool: Schema.String,
+    target: Schema.String,
+    command: Schema.String,
+    args: Schema.Array(Schema.String),
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return `Failed to launch '${this.target}' with custom file tool '${this.tool}' using '${[this.command, ...this.args].join(" ")}'`;
+  }
+}
+
+export class ExternalLauncherCustomToolUnsafeTargetError extends Schema.TaggedError<ExternalLauncherCustomToolUnsafeTargetError>()(
+  "ExternalLauncherCustomToolUnsafeTargetError",
+  {
+    tool: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Custom file tool '${this.tool}' cannot open a path containing line breaks or double quotes`;
+  }
+}
+
 export class ExternalLauncherUnsupportedTargetError extends Schema.TaggedError<ExternalLauncherUnsupportedTargetError>()(
   "ExternalLauncherUnsupportedTargetError",
   {
@@ -372,5 +455,9 @@ export const ExternalLauncherError = Schema.Union([
   ExternalLauncherNoDesktopSessionError,
   ExternalLauncherBrowserSpawnError,
   ExternalLauncherEditorSpawnError,
+  ExternalLauncherUnknownCustomToolError,
+  ExternalLauncherCustomToolCommandNotFoundError,
+  ExternalLauncherCustomToolSpawnError,
+  ExternalLauncherCustomToolUnsafeTargetError,
 ]);
 export type ExternalLauncherError = typeof ExternalLauncherError.Type;

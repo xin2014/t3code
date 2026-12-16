@@ -66,16 +66,28 @@ vi.mock(import("../state/server"), async (original) => {
       },
     ],
   });
-  const hostConfig = (os: string, windowsDrivePaths: boolean) =>
+  const hostConfig = (
+    os: string,
+    windowsDrivePaths: boolean,
+    customFileTools: ReadonlyArray<{
+      id: string;
+      label: string;
+      command: string;
+      args?: ReadonlyArray<string>;
+    }> = [],
+  ) =>
     Atom.make({
       environment: { platform: { os }, capabilities: { windowsDrivePaths } },
       availableEditors: [],
-      settings: { providerInstances: {} },
+      settings: { providerInstances: {}, customFileTools },
       providers: [],
     });
   const hostConfigs: Record<string, ReturnType<typeof hostConfig>> = {
     "host-linux": hostConfig("linux", false),
     "host-windows": hostConfig("windows", true),
+    "host-custom-tools": hostConfig("linux", false, [
+      { id: "typora", label: "Open in Typora", command: "typora" },
+    ]),
   };
   return {
     ...actual,
@@ -113,6 +125,9 @@ vi.mock(import("../state/filesystem"), async (original) => {
   };
 });
 const contextMenuChoice = vi.hoisted(() => ({ value: null as string | null }));
+const contextMenuItems = vi.hoisted(() => ({
+  value: [] as ReadonlyArray<{ readonly id: string; readonly label: string }>,
+}));
 vi.mock(import("../localApi"), async (original) => {
   const actual = await original();
   return {
@@ -120,7 +135,16 @@ vi.mock(import("../localApi"), async (original) => {
     readLocalApi: (() =>
       contextMenuChoice.value === null
         ? actual.readLocalApi()
-        : { contextMenu: { show: async () => contextMenuChoice.value } }) as never,
+        : {
+            contextMenu: {
+              show: async (
+                items: ReadonlyArray<{ readonly id: string; readonly label: string }>,
+              ) => {
+                contextMenuItems.value = items;
+                return contextMenuChoice.value;
+              },
+            },
+          }) as never,
   };
 });
 const threadWorktrees = vi.hoisted(() => new Map<string, string>());
@@ -498,6 +522,7 @@ function setup() {
   renderDiagram.mockReset();
   threadWorktrees.clear();
   contextMenuChoice.value = null;
+  contextMenuItems.value = [];
   workspaceSearch.mockReset().mockResolvedValue(AsyncResult.success({ entries: [] }));
   filesystemMetadata.mockReset().mockResolvedValue(AsyncResult.success({ entries: [null] }));
 }
@@ -864,6 +889,30 @@ describe("ChatMarkdown media previews", () => {
       expect(workspaceSearch).toHaveBeenCalledWith({
         environmentId: threadRef.environmentId,
         input: { resource: expect.objectContaining({ path: "/agent/shot.png" }) },
+      }),
+    );
+  });
+});
+
+describe("ChatMarkdown custom file tools", () => {
+  it("offers tools configured in settings.json in file context menus", async () => {
+    setup();
+    await using screen = await renderText("[Notes](/tmp/project/notes.md)", {
+      cwd: "/tmp/project",
+      environmentId: EnvironmentId.make("host-custom-tools"),
+    });
+    contextMenuChoice.value = "dismiss";
+
+    await act(async () =>
+      screen.container
+        .querySelector("a[data-markdown-copy]")!
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
+    );
+
+    await vi.waitFor(() =>
+      expect(contextMenuItems.value).toContainEqual({
+        id: "custom-tool:typora",
+        label: "Open in Typora",
       }),
     );
   });

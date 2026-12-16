@@ -75,6 +75,7 @@ const layerExternalLauncher = (
       resolveSettledFileManagerRevealKind: () => Effect.undefined,
       launchBrowser,
       launchEditor: () => Effect.void,
+      launchCustomFileTool: () => Effect.void,
     }),
   );
 
