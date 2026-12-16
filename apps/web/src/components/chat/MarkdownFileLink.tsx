@@ -37,6 +37,12 @@ import { WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
 import { focusedClipboard } from "../../threadPopoutStore";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 
+export interface MarkdownFileCustomOpener {
+  readonly id: string;
+  readonly label: string;
+  readonly onOpen: () => Promise<AtomCommandResult<unknown, unknown>>;
+}
+
 interface MarkdownFileLinkProps {
   environmentId: EnvironmentId | null;
   href: string;
@@ -58,6 +64,7 @@ interface MarkdownFileLinkProps {
   resolveDragPath: () => Promise<string>;
   resolveCopyPaths: () => Promise<ReturnType<typeof markdownFileCopyPaths>>;
   openInEditorMenuLabel: string;
+  customOpeners: ReadonlyArray<MarkdownFileCustomOpener>;
   onOpenInBrowser?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
   onOpenMedia?: (() => void) | undefined;
   onReveal?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
@@ -87,6 +94,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   onOpenInPanel,
   resolveOpenInDiff,
   openInEditorMenuLabel,
+  customOpeners,
   onOpenInBrowser,
   onOpenMedia,
   onReveal,
@@ -101,20 +109,17 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   const gt = useGT();
   const nativeDrag = useNativeFileDrag(environmentId, resolveDragPath);
   const isDirectory = useFileMetadata(environmentId, iconPath)?.kind === "directory";
-  const handleOpenInEditor = () => {
-    if (!onOpen) {
-      return;
-    }
+  const runOpenAction = (
+    operation: string,
+    open: () => Promise<AtomCommandResult<unknown, unknown>>,
+  ) => {
     void (async () => {
       try {
-        const result = await onOpen();
+        const result = await open();
         if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
           return;
         }
-        reportMarkdownActionFailure(
-          { operation: "open-file-in-editor", target: targetPath },
-          result.cause,
-        );
+        reportMarkdownActionFailure({ operation, target: targetPath }, result.cause);
         const error = squashAtomCommandFailure(result);
         toastManager.add(
           stackedThreadToast({
@@ -124,10 +129,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           }),
         );
       } catch (cause) {
-        reportMarkdownActionFailure(
-          { operation: "open-file-in-editor", target: targetPath },
-          cause,
-        );
+        reportMarkdownActionFailure({ operation, target: targetPath }, cause);
         toastManager.add(
           stackedThreadToast({
             type: "error",
@@ -137,6 +139,9 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         );
       }
     })();
+  };
+  const handleOpenInEditor = () => {
+    if (onOpen) runOpenAction("open-file-in-editor", onOpen);
   };
 
   const handleOpenInFilePreview = () => {
@@ -275,6 +280,10 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           ...(onOpenMedia ? ([{ id: "preview-media", label: gt`Preview media` }] as const) : []),
           ...(openInDiff ? ([{ id: "open-in-diff", label: gt`Open diff` }] as const) : []),
           ...(onOpen ? ([{ id: "open", label: openInEditorMenuLabel }] as const) : []),
+          ...customOpeners.map((opener) => ({
+            id: `custom-tool:${opener.id}`,
+            label: opener.label,
+          })),
           ...(onOpenInBrowser
             ? ([{ id: "open-in-browser", label: gt`Open in integrated browser` }] as const)
             : []),
@@ -303,6 +312,11 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       }
       if (clicked === "open") {
         handleOpenInEditor();
+        return;
+      }
+      const customOpener = customOpeners.find((opener) => `custom-tool:${opener.id}` === clicked);
+      if (customOpener !== undefined) {
+        runOpenAction("open-file-in-custom-tool", customOpener.onOpen);
         return;
       }
       if (clicked === "open-in-browser") {
@@ -493,6 +507,7 @@ function areMarkdownFileLinkPropsEqual(
     previous.onOpenInPanel === next.onOpenInPanel &&
     previous.resolveOpenInDiff === next.resolveOpenInDiff &&
     previous.openInEditorMenuLabel === next.openInEditorMenuLabel &&
+    previous.customOpeners === next.customOpeners &&
     previous.onOpenInBrowser === next.onOpenInBrowser &&
     previous.onOpenMedia === next.onOpenMedia &&
     previous.onReveal === next.onReveal &&

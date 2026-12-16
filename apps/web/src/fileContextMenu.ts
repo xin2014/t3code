@@ -1,6 +1,6 @@
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { buildRemoteOpenUrl, type EditorId } from "@t3tools/contracts/editor";
+import { buildRemoteOpenUrl, type CustomFileTool, type EditorId } from "@t3tools/contracts/editor";
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 
 import { contextMenuSourceOf } from "./contextMenuSource";
@@ -33,7 +33,8 @@ export type FileContextMenuAction =
   | "open"
   /** Submenu parent; never the activated id. */
   | "open-with"
-  | `editor:${EditorId}`;
+  | `editor:${EditorId}`
+  | `custom-tool:${string}`;
 
 export interface FileContextMenuTarget {
   readonly environmentId: EnvironmentId | null;
@@ -63,6 +64,7 @@ export interface FileContextMenuCapabilities {
   readonly revealLabel: string | undefined;
   readonly canOpenDefault: boolean;
   readonly editorIds: ReadonlyArray<EditorId>;
+  readonly customTools: ReadonlyArray<CustomFileTool>;
 }
 
 function buildFileContextMenuItems(input: {
@@ -79,6 +81,9 @@ function buildFileContextMenuItems(input: {
       label: input.resolve(msg({ context: "verb, opens a file" })`Open`),
       icon: "pencil",
     });
+  }
+  for (const tool of input.capabilities.customTools) {
+    items.push({ id: `custom-tool:${tool.id}`, label: tool.label });
   }
   if (input.capabilities.revealLabel !== undefined) {
     items.push({
@@ -119,6 +124,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const remoteHost = remoteOpen.state.mode === "remote-links" ? remoteOpen.state.host : null;
 
   const localEditors = useAtomValue(configAtom, (config) => config?.availableEditors);
+  const customTools = useAtomValue(configAtom, (config) => config?.settings?.customFileTools);
   const availableEditors = isLocalExec
     ? (localEditors ?? [])
     : mode === "remote-links"
@@ -138,11 +144,14 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     revealLabel,
     canOpenDefault: isLocalExec && availableEditors.includes("file-manager"),
     editorIds: availableEditors,
+    customTools: isLocalExec ? (customTools ?? []) : [],
   };
   const editorIcons = useEditorMenuIcons(availableEditors);
 
+  const openFailureTitle = (label: string) => resolve(msg`Could not open in ${{ editor: label }}`);
   const editorFailureTitle = (editor: EditorId) =>
-    resolve(msg`Could not open in ${{ editor: editorDisplayName(editor, resolve) }}`);
+    openFailureTitle(editorDisplayName(editor, resolve));
+  const customToolFailureTitle = (tool: CustomFileTool) => openFailureTitle(tool.label);
 
   const copyFile = useFileCopy(environmentId);
 
@@ -152,6 +161,23 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   ): Promise<void> => {
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     if (absolutePath === null || environmentId === null) return;
+
+    if (action.startsWith("custom-tool:")) {
+      const toolId = action.slice("custom-tool:".length);
+      const tool = capabilities.customTools.find((candidate) => candidate.id === toolId);
+      if (tool === undefined) return;
+      const result = await openInEditor({
+        environmentId,
+        input: { toolId: tool.id, target: absolutePath },
+      });
+      if (result._tag !== "Failure") return;
+      toastManager.add({
+        type: "error",
+        title: customToolFailureTitle(tool),
+        description: absolutePath,
+      });
+      return;
+    }
 
     const reveal = action === "reveal-in-folder";
     const editor =
