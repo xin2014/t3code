@@ -43,7 +43,11 @@ import {
   OrchestrationGetFullThreadDiffError,
   OrchestrationGetTurnDiffError,
 } from "@t3tools/contracts/checkpointDiff";
-import type { EditorId, FileManagerRevealKind } from "@t3tools/contracts/editor";
+import {
+  ExternalLauncherUnknownCustomToolError,
+  type EditorId,
+  type FileManagerRevealKind,
+} from "@t3tools/contracts/editor";
 import {
   type ExecutionEnvironmentCapabilities,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
@@ -4804,7 +4808,21 @@ const layerWsRpc = (
                   }),
               ),
             ),
-          [WS_METHODS.shellOpenInEditor]: (input) => externalLauncher.launchEditor(input),
+          [WS_METHODS.shellOpenInEditor]: (input) => {
+            if (!("toolId" in input)) return externalLauncher.launchEditor(input);
+            return serverSettings.getSettings.pipe(
+              Effect.flatMap((settings) => {
+                const tool = settings.customFileTools.find(
+                  (candidate) => candidate.id === input.toolId,
+                );
+                return tool === undefined
+                  ? Effect.fail(
+                      new ExternalLauncherUnknownCustomToolError({ toolId: input.toolId }),
+                    )
+                  : externalLauncher.launchCustomFileTool({ tool, target: input.target });
+              }),
+            );
+          },
           [WS_METHODS.filesystemGetMetadata]: (input) => workspaceFileSystem.getMetadata(input),
           [WS_METHODS.filesystemBrowse]: (input) =>
             workspaceEntries.browse(input).pipe(
