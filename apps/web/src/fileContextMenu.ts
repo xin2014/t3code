@@ -1,11 +1,6 @@
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import {
-  buildRemoteOpenUrl,
-  EDITORS,
-  type CustomFileTool,
-  type EditorId,
-} from "@t3tools/contracts/editor";
+import { buildRemoteOpenUrl, EDITORS, type EditorId } from "@t3tools/contracts/editor";
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 
 import { contextMenuSourceOf } from "./contextMenuSource";
@@ -37,8 +32,7 @@ export type FileContextMenuAction =
   | "open"
   /** Submenu parent; never the activated id. */
   | "open-with"
-  | `editor:${EditorId}`
-  | `custom-tool:${string}`;
+  | `editor:${EditorId}`;
 
 export interface FileContextMenuTarget {
   readonly environmentId: EnvironmentId | null;
@@ -70,7 +64,6 @@ export interface FileContextMenuCapabilities {
   readonly revealLabel: string | undefined;
   readonly canOpenDefault: boolean;
   readonly editorIds: ReadonlyArray<EditorId>;
-  readonly customTools: ReadonlyArray<CustomFileTool>;
 }
 
 function buildFileContextMenuItems(input: {
@@ -87,9 +80,6 @@ function buildFileContextMenuItems(input: {
       label: input.resolve(msg({ context: "verb, opens a file" })`Open`),
       icon: "pencil",
     });
-  }
-  for (const tool of input.capabilities.customTools) {
-    items.push({ id: `custom-tool:${tool.id}`, label: tool.label });
   }
   if (input.capabilities.revealLabel !== undefined) {
     items.push({
@@ -149,14 +139,11 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     revealLabel,
     canOpenDefault: isLocalExec && availableEditors.includes("file-manager"),
     editorIds: availableEditors,
-    customTools: isLocalExec ? (serverConfig?.settings?.customFileTools ?? []) : [],
   };
   const editorIcons = useEditorMenuIcons(availableEditors);
 
-  const openFailureTitle = (label: string) => resolve(msg`Could not open in ${{ editor: label }}`);
   const editorFailureTitle = (editor: EditorId) =>
-    openFailureTitle(EDITOR_LABEL_BY_ID.get(editor) ?? editor);
-  const customToolFailureTitle = (tool: CustomFileTool) => openFailureTitle(tool.label);
+    resolve(msg`Could not open in ${{ editor: EDITOR_LABEL_BY_ID.get(editor) ?? editor }}`);
 
   const copyFile = useFileCopy(environmentId);
 
@@ -166,23 +153,6 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   ): Promise<void> => {
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     if (absolutePath === null || environmentId === null) return;
-
-    if (action.startsWith("custom-tool:")) {
-      const toolId = action.slice("custom-tool:".length);
-      const tool = capabilities.customTools.find((candidate) => candidate.id === toolId);
-      if (tool === undefined) return;
-      const result = await openInEditor({
-        environmentId,
-        input: { toolId: tool.id, target: absolutePath },
-      });
-      if (result._tag !== "Failure") return;
-      toastManager.add({
-        type: "error",
-        title: customToolFailureTitle(tool),
-        description: absolutePath,
-      });
-      return;
-    }
 
     const reveal = action === "reveal-in-folder";
     const editor =
