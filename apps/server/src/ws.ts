@@ -64,7 +64,6 @@ import {
   ClientWebDeployment,
   type DiscoveredLocalServerList,
   type EditorId,
-  ExternalLauncherUnknownCustomToolError,
   type ExecutionEnvironmentCapabilities,
   type FileManagerRevealKind,
   type OrchestrationV2Command,
@@ -4683,21 +4682,7 @@ const layerWsRpc = (
                   }),
               ),
             ),
-          [WS_METHODS.shellOpenInEditor]: (input) => {
-            if (!("toolId" in input)) return externalLauncher.launchEditor(input);
-            return serverSettings.getSettings.pipe(
-              Effect.flatMap((settings) => {
-                const tool = settings.customFileTools.find(
-                  (candidate) => candidate.id === input.toolId,
-                );
-                return tool === undefined
-                  ? Effect.fail(
-                      new ExternalLauncherUnknownCustomToolError({ toolId: input.toolId }),
-                    )
-                  : externalLauncher.launchCustomFileTool({ tool, target: input.target });
-              }),
-            );
-          },
+          [WS_METHODS.shellOpenInEditor]: (input) => externalLauncher.launchEditor(input),
           [WS_METHODS.filesystemGetMetadata]: (input) => workspaceFileSystem.getMetadata(input),
           [WS_METHODS.filesystemBrowse]: (input) =>
             workspaceEntries.browse(input).pipe(

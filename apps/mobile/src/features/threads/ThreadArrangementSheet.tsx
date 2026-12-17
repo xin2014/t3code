@@ -601,14 +601,8 @@ function ThreadArrangementSheet(props: { onClose: () => void }) {
                             className="flex-1 justify-center self-stretch"
                             onPress={() => {
                               const section = item.section;
-                              if (section === "snoozed" || section === "settled") {
-                                if (section === "settled")
-                                  setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
-                                setExpanded((value) => ({
-                                  ...value,
-                                  [section]: !value[section],
-                                }));
-                              }
+                              if (section === "snoozed" || section === "settled")
+                                setExpanded((value) => ({ ...value, [section]: !value[section] }));
                             }}
                           >
                             <Text className="text-sm font-t3-semibold text-foreground-muted">

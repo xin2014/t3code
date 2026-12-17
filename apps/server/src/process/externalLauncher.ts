@@ -5,9 +5,6 @@ import {
   ExternalLauncherError,
   ExternalLauncherBrowserSpawnError,
   ExternalLauncherCommandNotFoundError,
-  ExternalLauncherCustomToolCommandNotFoundError,
-  ExternalLauncherCustomToolSpawnError,
-  ExternalLauncherCustomToolUnsafeTargetError,
   ExternalLauncherEditorSpawnError,
   ExternalLauncherNoDesktopSessionError,
   ExternalLauncherRevealTargetMissingError,
@@ -16,7 +13,6 @@ import {
   ExternalLauncherUnsupportedTargetError,
   type EditorId,
   type FileManagerRevealKind,
-  type LaunchCustomFileToolInput,
   type LaunchEditorInput,
 } from "@t3tools/contracts";
 import { stripAppImageRuntimeEnv } from "@t3tools/shared/appImageRuntimeEnv";
@@ -46,18 +42,14 @@ export {
   ExternalLauncherError,
   ExternalLauncherBrowserSpawnError,
   ExternalLauncherCommandNotFoundError,
-  ExternalLauncherCustomToolCommandNotFoundError,
-  ExternalLauncherCustomToolSpawnError,
-  ExternalLauncherCustomToolUnsafeTargetError,
   ExternalLauncherEditorSpawnError,
   ExternalLauncherNoDesktopSessionError,
   ExternalLauncherRevealTargetMissingError,
-  ExternalLauncherUnknownCustomToolError,
   ExternalLauncherUnknownEditorError,
   ExternalLauncherUnsupportedEditorError,
   ExternalLauncherUnsupportedTargetError,
 } from "@t3tools/contracts";
-export type { LaunchCustomFileToolInput, LaunchEditorInput };
+export type { LaunchEditorInput };
 interface EditorLaunch {
   readonly editor: EditorId;
   readonly target: string;
@@ -549,9 +541,6 @@ export class ExternalLauncher extends Context.Service<
     >;
     readonly launchBrowser: (target: string) => Effect.Effect<void, ExternalLauncherError>;
     readonly launchEditor: (input: LaunchEditorInput) => Effect.Effect<void, ExternalLauncherError>;
-    readonly launchCustomFileTool: (
-      input: LaunchCustomFileToolInput,
-    ) => Effect.Effect<void, ExternalLauncherError>;
   }
 >()("t3/process/externalLauncher") {}
 
@@ -1096,69 +1085,6 @@ const launchBrowser = Effect.fn("externalLauncher.launchBrowser")(function* (
   return yield* spawnBrowser(WSL_POWERSHELL_COMMAND);
 });
 
-export const resolveCustomFileToolArgs = (
-  configuredArgs: ReadonlyArray<string>,
-  target: string,
-): ReadonlyArray<string> => {
-  if (configuredArgs.length === 0) return [target];
-  let hasPath = false;
-  const args = configuredArgs.map((arg) => {
-    if (!arg.includes("{path}")) return arg;
-    hasPath = true;
-    return arg.replaceAll("{path}", target);
-  });
-  return hasPath ? args : [...args, target];
-};
-
-const launchCustomFileTool = Effect.fn("externalLauncher.launchCustomFileTool")(function* (
-  input: LaunchCustomFileToolInput,
-): Effect.fn.Return<
-  void,
-  ExternalLauncherError,
-  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
-> {
-  const home = yield* HostProcess.HomeDirectory;
-  const target = expandHomePath(input.target, home);
-  const command = expandHomePath(input.tool.command, home);
-  const args = resolveCustomFileToolArgs(input.tool.args ?? [], target);
-  const env = yield* readCommandLookupEnv;
-
-  if (!(yield* isCommandAvailable(command, { env }))) {
-    return yield* new ExternalLauncherCustomToolCommandNotFoundError({
-      tool: input.tool.id,
-      command,
-    });
-  }
-
-  const spawnCommand = yield* resolveSpawnCommand(command, args, { env });
-  if (spawnCommand.shell && args.some((arg) => WINDOWS_SHIM_UNSAFE_ARG_PATTERN.test(arg))) {
-    return yield* new ExternalLauncherCustomToolUnsafeTargetError({ tool: input.tool.id });
-  }
-
-  yield* launchProcess(
-    {
-      command: spawnCommand.command,
-      args: spawnCommand.args,
-      options: {
-        detached: true,
-        shell: spawnCommand.shell,
-        env: yield* readGraphicalSessionEnv(),
-        stdin: "ignore",
-        stdout: "ignore",
-        stderr: "ignore",
-      },
-    },
-    (cause) =>
-      new ExternalLauncherCustomToolSpawnError({
-        tool: input.tool.id,
-        target,
-        command: spawnCommand.command,
-        args: spawnCommand.args,
-        cause,
-      }),
-  );
-});
-
 const launchEditorProcess = Effect.fn("externalLauncher.launchEditorProcess")(function* (
   launch: EditorLaunch,
 ): Effect.fn.Return<
@@ -1292,12 +1218,6 @@ export const make = Effect.gen(function* () {
             openFolder,
           ),
         );
-      },
-      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    ),
-    launchCustomFileTool: Effect.fnUntraced(
-      function* (input) {
-        return yield* provideCommandResolutionServices(launchCustomFileTool(input));
       },
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     ),

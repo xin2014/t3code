@@ -50,7 +50,6 @@ import {
 import {
   AssetWorkspaceAssetNotFoundError,
   AuthPreviewOperateScope,
-  type CustomFileTool,
   type EditorId,
   type EnvironmentId,
   type OrchestrationV2MessageMediaSizes,
@@ -480,29 +479,8 @@ function markdownUrlTransform(href: string) {
 }
 
 const NO_MARKDOWN_EDITORS: ReadonlyArray<EditorId> = [];
-const NO_CUSTOM_FILE_TOOLS: ReadonlyArray<CustomFileTool> = [];
 
 type MarkdownServerConfigFields = ReturnType<typeof markdownServerConfigFields>;
-
-function customFileToolsEqual(
-  previous: ReadonlyArray<CustomFileTool>,
-  next: ReadonlyArray<CustomFileTool>,
-): boolean {
-  return (
-    previous.length === next.length &&
-    previous.every((tool, index) => {
-      const other = next[index];
-      return (
-        other !== undefined &&
-        tool.id === other.id &&
-        tool.label === other.label &&
-        tool.command === other.command &&
-        tool.args?.length === other.args?.length &&
-        (tool.args ?? []).every((arg, argIndex) => arg === other.args?.[argIndex])
-      );
-    })
-  );
-}
 
 function markdownServerConfigFields(config: ServerConfig | null, serverBrowser: boolean) {
   return {
@@ -513,7 +491,6 @@ function markdownServerConfigFields(config: ServerConfig | null, serverBrowser: 
     windowsDrivePaths: config?.environment.capabilities.windowsDrivePaths,
     homeDirectory: config?.homeDirectory,
     availableEditors: config?.availableEditors ?? NO_MARKDOWN_EDITORS,
-    customFileTools: config?.settings?.customFileTools ?? NO_CUSTOM_FILE_TOOLS,
     revealInFileManager:
       config?.shellRevealInFileManager === true && config.availableEditors.includes("file-manager")
         ? (config.shellRevealInFileManagerKind ?? config.environment.platform.os)
@@ -533,7 +510,6 @@ function markdownServerConfigFieldsEqual(
     previous.windowsDrivePaths === next.windowsDrivePaths &&
     previous.homeDirectory === next.homeDirectory &&
     previous.revealInFileManager === next.revealInFileManager &&
-    customFileToolsEqual(previous.customFileTools, next.customFileTools) &&
     previous.availableEditors.length === next.availableEditors.length &&
     previous.availableEditors.every((editor, index) => editor === next.availableEditors[index])
   );
@@ -929,7 +905,6 @@ function useChatMarkdownState(
     pullRequestsEnabled,
     issuesEnabled,
     availableEditors,
-    customFileTools,
     revealInFileManager,
     isMacOS,
     serverBrowser,
@@ -1312,18 +1287,6 @@ function useChatMarkdownState(
     const panelPath =
       fileLinkMeta.workspaceRelativePath ??
       (!canPreviewMedia && isHostPath(fileLinkMeta.filePath) ? fileLinkMeta.filePath : null);
-    const customOpeners =
-      canUseShellActions && environmentId !== null
-        ? customFileTools.map((tool) => ({
-            id: tool.id,
-            label: tool.label,
-            onOpen: async () =>
-              openInEditor({
-                environmentId,
-                input: { toolId: tool.id, target: (await resolveHostPath()).absolutePath },
-              }),
-          }))
-        : [];
 
     return (
       <MarkdownFileLink
@@ -1380,7 +1343,6 @@ function useChatMarkdownState(
             : undefined
         }
         openInEditorMenuLabel={canOpenApp ? gt`Open app` : preferredEditorMenuLabel}
-        customOpeners={customOpeners}
         onReveal={
           canUseShellActions && revealInFileManagerLabel !== undefined
             ? async () => revealFileInFileManager((await resolveHostPath()).absolutePath)

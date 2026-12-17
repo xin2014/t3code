@@ -620,8 +620,6 @@ export function ThreadArrangementSheet() {
                       onPress={() => {
                         const section = item.section;
                         if (section === "snoozed" || section === "settled") {
-                          if (section === "settled")
-                            setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
                           setExpanded((value) => ({ ...value, [section]: !value[section] }));
                         }
                       }}
