@@ -46,10 +46,11 @@ function CommandDialogBackdrop({ className, ...props }: CommandDialogPrimitive.B
   );
 }
 
-const COMMAND_POPUP_CLASS = "pointer-events-auto max-h-105 max-w-xl text-foreground";
+const COMMAND_POPUP_CLASS =
+  "pointer-events-auto max-h-105 max-w-xl text-foreground has-[[data-command-panel-size=projects]]:max-h-[min(38rem,80vh)] sm:has-[[data-command-panel-size=projects]]:max-h-[min(36rem,80vh)]";
 
 const COMMAND_VIEWPORT_CLASS =
-  "pointer-events-none fixed inset-0 z-50 flex flex-col items-center px-4 [-webkit-app-region:no-drag] pt-[max(--spacing(4),4vh,calc(var(--command-titlebar-height)+--spacing(2)))] pb-[max(--spacing(4),4vh)] sm:pt-[max(min(25vh,calc(90vh-26.25rem)),10vh,calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-[10vh]";
+  "pointer-events-none fixed inset-0 z-50 flex flex-col items-center px-4 [-webkit-app-region:no-drag] pt-[max(--spacing(4),4vh,calc(var(--command-titlebar-height)+--spacing(2)))] pb-[max(--spacing(4),4vh)] sm:pt-[max(min(25vh,calc(90vh_-_var(--command-popup-max-height,26.25rem))),10vh,calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-[10vh] has-[[data-command-panel-size=projects]]:[--command-popup-max-height:36rem]";
 
 // Short desktop windows would put the search field under the native window controls.
 function useCommandViewportStyle() {

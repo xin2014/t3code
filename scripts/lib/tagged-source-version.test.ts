@@ -26,16 +26,25 @@ function makeRoot() {
   };
 }
 
-it("reports the single stable tag on HEAD unless a release manifest was edited", () => {
+it("treats a stable release and its nightly tag on one commit as the stable release", () => {
+  using repo = makeRoot();
+  for (const relativePath of releasePackageFiles) repo.writeManifest(relativePath, "0.1.5");
+  repo.git("init", "--quiet");
+  repo.git("add", ".");
+  repo.git("commit", "--quiet", "--no-gpg-sign", "-m", "source");
+  repo.git("tag", "--no-sign", "-a", "v0.1.6", "-m", "release");
+  repo.git("tag", "v0.1.6-nightly.20261031.3977");
+
+  expect(resolveTaggedSourceVersion(repo.root, "0.1.5")).toBe("0.1.6");
+});
+
+it("reports the exact stable tag on a release commit unless a release manifest was edited", () => {
   using repo = makeRoot();
   for (const relativePath of releasePackageFiles) repo.writeManifest(relativePath, "0.1.5");
   repo.git("init", "--quiet");
   repo.git("add", ".");
   repo.git("commit", "--quiet", "--no-gpg-sign", "-m", "source");
   const resolve = () => resolveTaggedSourceVersion(repo.root, "0.1.5");
-
-  repo.git("tag", "v0.1.6-nightly.20261031.3977");
-  expect(resolve()).toBe("0.1.5");
 
   repo.git("tag", "--no-sign", "-a", "v0.1.6", "-m", "release");
   expect(resolve()).toBe("0.1.6");
@@ -46,9 +55,29 @@ it("reports the single stable tag on HEAD unless a release manifest was edited",
   repo.writeManifest("apps/web/package.json", "0.1.5");
   expect(resolve()).toBe("0.1.6");
 
+  // Two different stable tags on one commit are ambiguous; the manifest is the safe answer.
   repo.git("tag", "v0.1.7");
   expect(resolve()).toBe("0.1.5");
+});
 
-  repo.git("commit", "--quiet", "--no-gpg-sign", "--allow-empty", "-m", "after release");
-  expect(resolve()).toBe("0.1.5");
+it("builds a fork or feature branch at the newest release tag reachable from HEAD", () => {
+  using repo = makeRoot();
+  for (const relativePath of releasePackageFiles) repo.writeManifest(relativePath, "0.1.5");
+  repo.git("init", "--quiet");
+  repo.git("add", ".");
+  repo.git("commit", "--quiet", "--no-gpg-sign", "-m", "source");
+  repo.git("tag", "v0.1.6-nightly.20261031.3977");
+
+  repo.git("commit", "--quiet", "--no-gpg-sign", "--allow-empty", "-m", "fork change");
+  expect(resolveTaggedSourceVersion(repo.root, "0.1.5")).toBe("0.1.6-nightly.20261031.3977");
+
+  // Non-release tags do not name the source.
+  repo.git("tag", "mobile-ios-build/testflight/3.0.0/abc123");
+  expect(resolveTaggedSourceVersion(repo.root, "0.1.5")).toBe("0.1.6-nightly.20261031.3977");
+
+  repo.git("tag", "--no-sign", "-a", "v0.1.6", "-m", "release");
+  expect(resolveTaggedSourceVersion(repo.root, "0.1.5")).toBe("0.1.6");
+
+  // A manifest already bumped past the newest tag wins.
+  expect(resolveTaggedSourceVersion(repo.root, "0.1.7")).toBe("0.1.7");
 });
