@@ -3691,6 +3691,7 @@ function OpenCommandPaletteDialog(props: {
       }}
       mode="none"
       items={resultRows.itemValues}
+      panelSize={currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP ? "projects" : "list"}
       virtualized
       onItemHighlighted={(value, eventDetails) => {
         if (eventDetails.reason === "none" && highlightClearedRef.current) return;
